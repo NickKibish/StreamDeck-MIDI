@@ -1,0 +1,27 @@
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Build output
+*.sdPlugin/bin/
+.test-build/
+
+# Logs
+logs/
+*.sdPlugin/logs/
+*.log
+
+# Local, machine-specific tooling config
+.vscode/*
+!.vscode/settings.json
+.idea/
+
+# Local instructions (not checked in)
+CLAUDE.local.md
+
+# macOS
+.DS_Store
+.AppleDouble
+._*
+.Spotlight-V100
+.Trashes

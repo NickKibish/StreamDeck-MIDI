@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+	<head lang="en">
+		<title>MIDI Dial</title>
+		<meta charset="utf-8" />
+		<script src="sdpi-components.js"></script>
+		<script src="showif.js" defer></script>
+	</head>
+	<body>
+		<sdpi-item label="Output">
+			<sdpi-select
+				setting="portName"
+				datasource="getMidiPorts"
+				show-refresh
+				hot-reload
+				loading="Scanning MIDI ports…"
+				placeholder="Choose a MIDI destination"
+			></sdpi-select>
+		</sdpi-item>
+
+		<sdpi-item label="Channel">
+			<sdpi-select setting="channel" datasource="getMidiChannels" value-type="number" default="16"></sdpi-select>
+		</sdpi-item>
+
+		<sdpi-item label="Mode">
+			<sdpi-select setting="mode" default="relative">
+				<option value="relative">Relative (endless encoder)</option>
+				<option value="absolute">Absolute (0–127)</option>
+				<option value="pulse">Pulse per tick</option>
+			</sdpi-select>
+		</sdpi-item>
+
+		<!-- Relative -->
+		<div data-showif="mode=relative">
+			<sdpi-item label="CC number">
+				<sdpi-textfield
+					setting="number"
+					type="number"
+					min="0"
+					max="127"
+					value-type="number"
+					default="23"
+				></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="Encoding">
+				<sdpi-select setting="encoding" default="signMagnitude">
+					<option value="signMagnitude">Sign magnitude (1 CW / 65 CCW)</option>
+					<option value="twosComplement">2's complement (1–63 / 127–65)</option>
+					<option value="binaryOffset">Binary offset (64 ± n)</option>
+				</sdpi-select>
+			</sdpi-item>
+		</div>
+
+		<!-- Absolute -->
+		<div data-showif="mode=absolute">
+			<sdpi-item label="CC number">
+				<sdpi-textfield
+					setting="number"
+					type="number"
+					min="0"
+					max="127"
+					value-type="number"
+					default="20"
+				></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="Minimum">
+				<sdpi-range setting="min" min="0" max="127" step="1" value-type="number" default="0" showlabels></sdpi-range>
+			</sdpi-item>
+			<sdpi-item label="Maximum">
+				<sdpi-range setting="max" min="0" max="127" step="1" value-type="number" default="127" showlabels></sdpi-range>
+			</sdpi-item>
+			<sdpi-item label="Readout">
+				<sdpi-radio setting="display" columns="3" default="raw">
+					<option value="raw">MIDI</option>
+					<option value="percent">%</option>
+					<option value="db">dB</option>
+				</sdpi-radio>
+			</sdpi-item>
+		</div>
+
+		<!-- Pulse per tick: a different CC each direction, fixed value -->
+		<div data-showif="mode=pulse">
+			<sdpi-item label="CW CC">
+				<sdpi-textfield
+					setting="cwNumber"
+					type="number"
+					min="0"
+					max="127"
+					value-type="number"
+					default="20"
+				></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="CCW CC">
+				<sdpi-textfield
+					setting="ccwNumber"
+					type="number"
+					min="0"
+					max="127"
+					value-type="number"
+					default="21"
+				></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="Value">
+				<sdpi-range
+					setting="pulseValue"
+					min="0"
+					max="127"
+					step="1"
+					value-type="number"
+					default="127"
+					showlabels
+				></sdpi-range>
+			</sdpi-item>
+		</div>
+
+		<!-- Acceleration is meaningless for pulse mode: every tick is one fixed pulse. -->
+		<div data-showif="mode=relative|absolute">
+			<sdpi-item label="Acceleration">
+				<sdpi-select setting="acceleration" default="medium">
+					<option value="off">Off — one step per tick</option>
+					<option value="low">Low (×3)</option>
+					<option value="medium">Medium (×8)</option>
+					<option value="high">High (×16)</option>
+				</sdpi-select>
+			</sdpi-item>
+		</div>
+
+		<sdpi-item label="Press CC">
+			<sdpi-textfield
+				setting="pressNumber"
+				type="number"
+				min="0"
+				max="127"
+				value-type="number"
+				placeholder="none"
+			></sdpi-textfield>
+		</sdpi-item>
+		<div data-showif="pressNumber!=">
+			<sdpi-item label="Press value">
+				<sdpi-range
+					setting="pressValue"
+					min="0"
+					max="127"
+					step="1"
+					value-type="number"
+					default="127"
+					showlabels
+				></sdpi-range>
+			</sdpi-item>
+		</div>
+
+		<sdpi-item label="Touch left CC">
+			<sdpi-textfield
+				setting="touchLeftNumber"
+				type="number"
+				min="0"
+				max="127"
+				value-type="number"
+				placeholder="none"
+			></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Touch right CC">
+			<sdpi-textfield
+				setting="touchRightNumber"
+				type="number"
+				min="0"
+				max="127"
+				value-type="number"
+				placeholder="none"
+			></sdpi-textfield>
+		</sdpi-item>
+
+		<sdpi-item label="Readout title">
+			<sdpi-textfield setting="title" placeholder="Shown on the touch strip"></sdpi-textfield>
+		</sdpi-item>
+	</body>
+</html>

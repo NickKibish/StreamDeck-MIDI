@@ -1,0 +1,82 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "MIDI",
+	"Version": "0.1.0.0",
+	"Author": "Nick Kibysh",
+	"UUID": "com.nick-kibysh.midi",
+	"Description": "Send MIDI from Stream Deck keys and dials to any CoreMIDI destination.",
+	"Category": "MIDI",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"Icon": "imgs/plugin/marketplace",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "6.5"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "10.15"
+		}
+	],
+	"Nodejs": {
+		"Version": "20",
+		"Debug": "enabled"
+	},
+	"Actions": [
+		{
+			"Name": "MIDI Key",
+			"UUID": "com.nick-kibysh.midi.key",
+			"Icon": "imgs/actions/key/icon",
+			"Tooltip": "Send a MIDI message when the key is pressed.",
+			"PropertyInspectorPath": "ui/midi-key.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/key/off",
+					"TitleAlignment": "middle",
+					"Name": "Off"
+				},
+				{
+					"Image": "imgs/actions/key/on",
+					"TitleAlignment": "middle",
+					"Name": "On"
+				}
+			],
+			"DisableAutomaticStates": true,
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": true
+		},
+		{
+			"Name": "MIDI Dial",
+			"UUID": "com.nick-kibysh.midi.dial",
+			"Icon": "imgs/actions/dial/icon",
+			"Tooltip": "Send MIDI from a dial — relative, absolute, or a pulse per tick.",
+			"PropertyInspectorPath": "ui/midi-dial.html",
+			"Controllers": [
+				"Encoder"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/dial/key",
+					"TitleAlignment": "middle"
+				}
+			],
+			"Encoder": {
+				"layout": "layouts/dial-value.json",
+				"StackColor": "#4A90D9",
+				"Icon": "imgs/actions/dial/icon",
+				"TriggerDescription": {
+					"Rotate": "Adjust value",
+					"Push": "Send press message",
+					"Touch": "Send tap message",
+					"LongTouch": "Reset to default"
+				}
+			},
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": true
+		}
+	]
+}

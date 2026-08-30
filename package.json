@@ -1,0 +1,30 @@
+{
+	"name": "streamdeck-midi",
+	"version": "0.1.0",
+	"description": "Send MIDI to CoreMIDI from Stream Deck + keys and dials",
+	"author": "Nick Kibysh",
+	"license": "MIT",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"build": "rollup -c",
+		"watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.nick-kibysh.midi\"",
+		"test": "tsc -p tsconfig.test.json && node --test \".test-build/test/*.test.js\"",
+		"check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@elgato/streamdeck": "^2.1.1",
+		"@julusian/midi": "^3.8.1"
+	},
+	"devDependencies": {
+		"@rollup/plugin-commonjs": "^29.0.3",
+		"@rollup/plugin-node-resolve": "^16.0.3",
+		"@rollup/plugin-terser": "^1.0.0",
+		"@rollup/plugin-typescript": "^12.3.0",
+		"@tsconfig/node20": "^20.1.10",
+		"@types/node": "~20.19.0",
+		"rollup": "^4.62.4",
+		"tslib": "^2.8.1",
+		"typescript": "^5.9.3"
+	}
+}

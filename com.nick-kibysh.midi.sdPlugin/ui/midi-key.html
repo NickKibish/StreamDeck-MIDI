@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+	<head lang="en">
+		<title>MIDI Key</title>
+		<meta charset="utf-8" />
+		<!-- Vendored, not CDN: this is a live-performance tool and must work offline. -->
+		<script src="sdpi-components.js"></script>
+		<script src="showif.js" defer></script>
+	</head>
+	<body>
+		<sdpi-item label="Output">
+			<sdpi-select
+				setting="portName"
+				datasource="getMidiPorts"
+				show-refresh
+				hot-reload
+				loading="Scanning MIDI ports…"
+				placeholder="Choose a MIDI destination"
+			></sdpi-select>
+		</sdpi-item>
+
+		<sdpi-item label="Channel">
+			<sdpi-select setting="channel" datasource="getMidiChannels" value-type="number" default="16"></sdpi-select>
+		</sdpi-item>
+
+		<sdpi-item label="Message">
+			<sdpi-select setting="messageKind" default="cc">
+				<option value="cc">Control Change</option>
+				<option value="noteOn">Note On</option>
+				<option value="noteOff">Note Off</option>
+				<option value="programChange">Program Change</option>
+				<option value="channelAftertouch">Channel Aftertouch</option>
+			</sdpi-select>
+		</sdpi-item>
+
+		<div data-showif="messageKind=cc|noteOn|noteOff">
+			<sdpi-item label="CC / Note">
+				<sdpi-textfield
+					setting="number"
+					type="number"
+					min="0"
+					max="127"
+					value-type="number"
+					default="26"
+				></sdpi-textfield>
+			</sdpi-item>
+		</div>
+
+		<sdpi-item label="Behaviour">
+			<sdpi-radio setting="mode" columns="2" default="momentary">
+				<option value="momentary">Momentary</option>
+				<option value="toggle">Toggle</option>
+			</sdpi-radio>
+		</sdpi-item>
+
+		<div data-showif="mode=toggle">
+			<sdpi-item label="On value">
+				<sdpi-range
+					setting="onValue"
+					min="0"
+					max="127"
+					step="1"
+					value-type="number"
+					default="127"
+					showlabels
+				></sdpi-range>
+			</sdpi-item>
+			<sdpi-item label="Off value">
+				<sdpi-range
+					setting="offValue"
+					min="0"
+					max="127"
+					step="1"
+					value-type="number"
+					default="0"
+					showlabels
+				></sdpi-range>
+			</sdpi-item>
+		</div>
+
+		<div data-showif="mode=momentary">
+			<sdpi-item label="Press value">
+				<sdpi-range
+					setting="pressValue"
+					min="0"
+					max="127"
+					step="1"
+					value-type="number"
+					default="127"
+					showlabels
+				></sdpi-range>
+			</sdpi-item>
+			<sdpi-item label="On release">
+				<sdpi-checkbox setting="sendOnRelease" label="Also send a value when released"></sdpi-checkbox>
+			</sdpi-item>
+			<div data-showif="sendOnRelease=true">
+				<sdpi-item label="Release value">
+					<sdpi-range
+						setting="releaseValue"
+						min="0"
+						max="127"
+						step="1"
+						value-type="number"
+						default="0"
+						showlabels
+					></sdpi-range>
+				</sdpi-item>
+			</div>
+		</div>
+	</body>
+</html>
