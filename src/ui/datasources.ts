@@ -13,7 +13,7 @@
 
 import streamDeck from "@elgato/streamdeck";
 
-import { isStaleRelativeTo, listDestinations, listDestinationsFresh } from "../midi/port-manager.js";
+import { isStaleRelativeTo, listDestinations, listDestinationsFresh, listSources } from "../midi/port-manager.js";
 
 const logger = streamDeck.logger.createScope("UI");
 
@@ -32,6 +32,9 @@ export function registerDataSources(): void {
 		switch (request.event) {
 			case "getMidiPorts":
 				await respond(await midiPortItems(request.isRefresh === true));
+				break;
+			case "getMidiSources":
+				await respond(await midiSourceItems(request.isRefresh === true));
 				break;
 			case "getMidiChannels":
 				await respond({
@@ -54,11 +57,20 @@ async function respond(payload: DataSourceResponse): Promise<void> {
 	}
 }
 
+async function midiSourceItems(refresh: boolean): Promise<DataSourceResponse> {
+	const names = refresh ? (await listDestinationsFresh()).sources : listSources();
+	return { ...portItems(names, refresh, "No MIDI sources — enable the IAC Driver in Audio MIDI Setup"), event: "getMidiSources" };
+}
+
 async function midiPortItems(refresh: boolean): Promise<DataSourceResponse> {
 	// A refresh goes out of process: this process's CoreMIDI view is frozen at startup,
 	// so an in-process rescan would just return the same stale list. See port-manager.ts.
 	const names = refresh ? (await listDestinationsFresh()).destinations : listDestinations();
 
+	return portItems(names, refresh, "No MIDI destinations — enable the IAC Driver in Audio MIDI Setup");
+}
+
+function portItems(names: string[], refresh: boolean, emptyLabel: string): DataSourceResponse {
 	const iac = names.filter((n) => IAC_PREFIX.test(n));
 	const other = names.filter((n) => !IAC_PREFIX.test(n));
 	const items: (Item | ItemGroup)[] = [];
@@ -75,7 +87,7 @@ async function midiPortItems(refresh: boolean): Promise<DataSourceResponse> {
 	if (!items.length) {
 		items.push({
 			value: "",
-			label: "No MIDI destinations — enable the IAC Driver in Audio MIDI Setup",
+			label: emptyLabel,
 			disabled: true
 		});
 	}

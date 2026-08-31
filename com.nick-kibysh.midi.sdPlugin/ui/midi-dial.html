@@ -18,6 +18,10 @@
 			></sdpi-select>
 		</sdpi-item>
 
+	<sdpi-item label="Feedback in">
+		<sdpi-select setting="inPortName" datasource="getMidiSources" placeholder="None — fire and forget"></sdpi-select>
+	</sdpi-item>
+
 		<sdpi-item label="Channel">
 			<sdpi-select setting="channel" datasource="getMidiChannels" value-type="number" default="16"></sdpi-select>
 		</sdpi-item>
@@ -74,8 +78,28 @@
 					<option value="raw">MIDI</option>
 					<option value="percent">%</option>
 					<option value="db">dB</option>
+			<option value="scaled">Scaled range</option>
 				</sdpi-radio>
 			</sdpi-item>
+
+	<sdpi-item label="Range min" class="showif-display-scaled">
+		<sdpi-textfield setting="displayMin" placeholder="40"></sdpi-textfield>
+	</sdpi-item>
+	<sdpi-item label="Range max" class="showif-display-scaled">
+		<sdpi-textfield setting="displayMax" placeholder="200"></sdpi-textfield>
+	</sdpi-item>
+	<sdpi-item label="Unit" class="showif-display-scaled">
+		<sdpi-textfield setting="displayUnit" placeholder="BPM"></sdpi-textfield>
+	</sdpi-item>
+	<sdpi-item label="Decimals" class="showif-display-scaled">
+		<sdpi-textfield setting="displayDecimals" placeholder="0"></sdpi-textfield>
+	</sdpi-item>
+	<sdpi-item label="Readout size">
+		<sdpi-select setting="readout" default="standard">
+			<option value="standard">Standard — number and bar</option>
+			<option value="large">Large — big number, no bar</option>
+		</sdpi-select>
+	</sdpi-item>
 		</div>
 
 		<!-- Pulse per tick: a different CC each direction, fixed value -->
@@ -147,6 +171,9 @@
 					showlabels
 				></sdpi-range>
 			</sdpi-item>
+	<sdpi-item label="Press on label">
+		<sdpi-textfield setting="pressOnLabel" placeholder="MUTED"></sdpi-textfield>
+	</sdpi-item>
 		</div>
 
 		<sdpi-item label="Touch left CC">

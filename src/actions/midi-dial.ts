@@ -20,7 +20,8 @@ import {
 	stepAbsolute,
 	type AccelerationState
 } from "../midi/encoder.js";
-import { acquireOutput, releaseOutput, send } from "../midi/port-manager.js";
+import { matchesBinding, parseIncoming, resolveState } from "../midi/feedback.js";
+import { acquireOutput, releaseOutput, send, subscribeInput } from "../midi/port-manager.js";
 import { DEFAULT_CHANNEL, type DialSettings } from "../types/settings.js";
 
 const logger = streamDeck.logger.createScope("Dial");
@@ -47,9 +48,16 @@ type DialRuntime = {
 	accelPressed: AccelerationState;
 	/** Set when a rotation happens during a press, so onDialUp can suppress the press message. */
 	rotatedWhilePressed: boolean;
+	/** Last layout pushed to the device, so we don't re-send it on every render. */
+	layout: string | undefined;
 	feedbackTimer: ReturnType<typeof setTimeout> | undefined;
 	feedbackPending: boolean;
 	saveTimer: ReturnType<typeof setTimeout> | undefined;
+	/** Feedback source and its teardown. */
+	inPortName: string | undefined;
+	unsubscribe: (() => void) | undefined;
+	/** Host-reported state of the press target (e.g. channel mute). */
+	pressOn: boolean;
 };
 
 @action({ UUID: "com.nick-kibysh.midi.dial" })
@@ -61,6 +69,7 @@ export class MidiDial extends SingletonAction<DialSettings> {
 		const rt = this.#ensure(ev.action.id, ev.payload.settings);
 		rt.handle = ev.action;
 		this.#bindPort(rt, ev.payload.settings);
+		this.#bindFeedback(rt, ev.action, ev.payload.settings);
 		void this.#render(ev.action, ev.payload.settings, rt);
 	}
 
@@ -76,6 +85,7 @@ export class MidiDial extends SingletonAction<DialSettings> {
 			void rt.handle?.setSettings({ ...ev.payload.settings, value: rt.value });
 		}
 		if (rt.feedbackTimer) clearTimeout(rt.feedbackTimer);
+		rt.unsubscribe?.();
 		if (rt.portName) releaseOutput(rt.portName);
 		this.#runtime.delete(ev.action.id);
 	}
@@ -85,6 +95,7 @@ export class MidiDial extends SingletonAction<DialSettings> {
 		const rt = this.#ensure(ev.action.id, ev.payload.settings);
 		rt.handle = ev.action;
 		this.#bindPort(rt, ev.payload.settings);
+		this.#bindFeedback(rt, ev.action, ev.payload.settings);
 		void this.#render(ev.action, ev.payload.settings, rt);
 	}
 
@@ -176,8 +187,12 @@ export class MidiDial extends SingletonAction<DialSettings> {
 				accel: createAccelerationState(),
 				accelPressed: createAccelerationState(),
 				rotatedWhilePressed: false,
+				layout: undefined,
 				feedbackTimer: undefined,
 				feedbackPending: false,
+				inPortName: undefined,
+				unsubscribe: undefined,
+				pressOn: false,
 				saveTimer: undefined
 			};
 			this.#runtime.set(id, rt);
@@ -229,6 +244,43 @@ export class MidiDial extends SingletonAction<DialSettings> {
 
 	// --- touch-strip feedback ----------------------------------------------------
 
+	/**
+	 * Watch the host for this dial's own CCs.
+	 *
+	 * Two independent things arrive on the same port: the rotation CC carries the
+	 * parameter's real value — which is what turns the readout from an open-loop guess into
+	 * the truth — and the press CC carries the press target's on/off state.
+	 */
+	#bindFeedback(rt: DialRuntime, target: DialAction<DialSettings>, settings: DialSettings): void {
+		if (rt.inPortName === settings.inPortName) return;
+		rt.unsubscribe?.();
+		rt.unsubscribe = undefined;
+		rt.inPortName = settings.inPortName;
+		if (!rt.inPortName) return;
+
+		const channel = settings.channel ?? DEFAULT_CHANNEL;
+		rt.unsubscribe = subscribeInput(rt.inPortName, (bytes) => {
+			const msg = parseIncoming(bytes);
+			if (!msg) return;
+			let dirty = false;
+
+			if (matchesBinding(msg, channel, settings.number ?? 0) && (settings.mode ?? "relative") === "absolute") {
+				if (msg.value !== rt.value) {
+					rt.value = msg.value;
+					dirty = true;
+				}
+			}
+			if (settings.pressNumber !== undefined && matchesBinding(msg, channel, settings.pressNumber)) {
+				const on = resolveState(msg.value, "threshold", settings.pressValue ?? 127);
+				if (on !== rt.pressOn) {
+					rt.pressOn = on;
+					dirty = true;
+				}
+			}
+			if (dirty) this.#renderThrottled(target, settings, rt);
+		});
+	}
+
 	/** Coalesces a burst of dial ticks into ~30Hz of setFeedback traffic. */
 	#renderThrottled(target: DialAction<DialSettings>, settings: DialSettings, rt: DialRuntime): void {
 		if (rt.feedbackTimer) {
@@ -247,12 +299,38 @@ export class MidiDial extends SingletonAction<DialSettings> {
 
 	async #render(target: DialAction<DialSettings>, settings: DialSettings, rt: DialRuntime): Promise<void> {
 		const absolute = (settings.mode ?? "relative") === "absolute";
+		const engaged = rt.pressOn && !!settings.pressOnLabel;
+
+		// The engaged state gets the large layout whatever the normal preference is: a mute
+		// has to be readable at a glance, and dropping the bar frees the whole strip for it.
+		const layout =
+			engaged || settings.readout === "large" ? "layouts/dial-large.json" : "layouts/dial-value.json";
+
+		// Layout item properties are sticky — once a colour is set it persists until it is
+		// set again. So the colour is always sent explicitly, never left to default, or the
+		// readout stays red after an unmute.
+		const colour = engaged ? "#ff3b30" : "#ffffff";
+		const text = engaged
+			? (settings.pressOnLabel as string)
+			: absolute
+				? formatValue(rt.value, settings.display ?? "raw", {
+						min: settings.displayMin,
+						max: settings.displayMax,
+						unit: settings.displayUnit,
+						decimals: settings.displayDecimals
+					})
+				// A relative dial has no known position — say so rather than showing a lie.
+				: "—";
+
 		try {
+			if (rt.layout !== layout) {
+				await target.setFeedbackLayout(layout);
+				rt.layout = layout;
+			}
 			await target.setFeedback({
 				title: settings.title ?? `CC ${settings.number ?? 0}`,
-				// A relative dial has no known position — say so rather than showing a lie.
-				value: absolute ? formatValue(rt.value, settings.display ?? "raw") : "—",
-				indicator: absolute ? { value: rt.value, enabled: true } : { value: 0, enabled: false }
+				value: { value: text, color: colour },
+				indicator: absolute && !engaged ? { value: rt.value, enabled: true } : { value: 0, enabled: false }
 			});
 		} catch (err) {
 			logger.warn("setFeedback failed", err);

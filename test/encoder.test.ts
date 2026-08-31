@@ -121,3 +121,25 @@ describe("formatValue", () => {
 		assert.equal(formatValue(0, "db"), "-∞ dB");
 	});
 });
+
+describe("formatValue — scaled", () => {
+	const bpm = { min: 40, max: 200, unit: "BPM" };
+
+	it("maps the CC range onto the host range", () => {
+		assert.equal(formatValue(0, "scaled", bpm), "40 BPM");
+		assert.equal(formatValue(127, "scaled", bpm), "200 BPM");
+		assert.equal(formatValue(64, "scaled", bpm), "121 BPM");
+	});
+
+	it("honours decimals", () => {
+		assert.equal(formatValue(64, "scaled", { ...bpm, decimals: 1 }), "120.6 BPM");
+	});
+
+	it("omits the unit when none is given", () => {
+		assert.equal(formatValue(127, "scaled", { min: 0, max: 10 }), "10");
+	});
+
+	it("falls back to the raw 0–127 span when no range is given", () => {
+		assert.equal(formatValue(64, "scaled"), "64");
+	});
+});

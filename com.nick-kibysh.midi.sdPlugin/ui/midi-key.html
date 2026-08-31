@@ -19,6 +19,16 @@
 			></sdpi-select>
 		</sdpi-item>
 
+	<sdpi-item label="Feedback in">
+		<sdpi-select setting="inPortName" datasource="getMidiSources" placeholder="None — fire and forget"></sdpi-select>
+	</sdpi-item>
+	<sdpi-item label="Match">
+		<sdpi-select setting="inMatch" default="threshold">
+			<option value="threshold">Value 64 or above is on</option>
+			<option value="exact">Exact match to On value</option>
+		</sdpi-select>
+	</sdpi-item>
+
 		<sdpi-item label="Channel">
 			<sdpi-select setting="channel" datasource="getMidiChannels" value-type="number" default="16"></sdpi-select>
 		</sdpi-item>

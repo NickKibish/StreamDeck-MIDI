@@ -111,7 +111,21 @@ export function stepAbsolute(current: number, delta: number, min: number, max: n
 }
 
 /** Render a 0–127 value for the touch-strip readout. */
-export function formatValue(value: DataByte, style: "raw" | "percent" | "db"): string {
+/** How the touch-strip readout renders the dial's position. */
+export type DisplayStyle = "raw" | "percent" | "db" | "scaled";
+
+/**
+ * Range and unit for `scaled`.
+ *
+ * The host maps our 0–127 onto its own span — MainStage's Tempo knob, for instance, is
+ * scaled to 40–200 BPM in its Attributes tab. Nothing reports that value back over MIDI,
+ * so the only way to show it is to mirror the same arithmetic locally. That makes the
+ * readout open-loop: correct while this dial is the only thing moving the parameter, and
+ * stale the moment something else does.
+ */
+export type ScaleOptions = { min?: number; max?: number; unit?: string; decimals?: number };
+
+export function formatValue(value: DataByte, style: DisplayStyle, scale?: ScaleOptions): string {
 	switch (style) {
 		case "raw":
 			return String(value);
@@ -121,5 +135,10 @@ export function formatValue(value: DataByte, style: "raw" | "percent" | "db"): s
 			// 0 is silence; above that map 1–127 onto a -60..0 dB taper.
 			if (value <= 0) return "-∞ dB";
 			return `${(20 * Math.log10(value / 127)).toFixed(1)} dB`;
+		case "scaled": {
+			const { min = 0, max = 127, unit = "", decimals = 0 } = scale ?? {};
+			const scaled = min + (value / 127) * (max - min);
+			return `${scaled.toFixed(decimals)}${unit ? ` ${unit}` : ""}`;
+		}
 	}
 }

@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/layout.json",
+	"id": "dial-large",
+	"items": [
+		{
+			"key": "title",
+			"type": "text",
+			"rect": [4, 2, 192, 16],
+			"font": { "size": 12, "weight": 600 },
+			"alignment": "center",
+			"color": "#a0a0a0",
+			"value": "MIDI"
+		},
+		{
+			"key": "value",
+			"type": "text",
+			"rect": [4, 18, 192, 76],
+			"font": { "size": 56, "weight": 700 },
+			"alignment": "center",
+			"color": "#ffffff",
+			"value": "0"
+		}
+	]
+}
